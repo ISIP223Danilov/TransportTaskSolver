@@ -218,12 +218,17 @@ namespace TransportTaskSolver
         {
             DataTable dt = new DataTable();
             dt.Columns.Add("Поставщик");
+
+            // Добавляем колонки для потребителей
             for (int j = 0; j < demands.Length; j++)
             {
                 string name = $"B{j + 1}";
                 if (_fictDem && j == demands.Length - 1) name += "*";
                 dt.Columns.Add(name);
             }
+
+            // НОВОЕ: Добавляем колонку для запасов
+            dt.Columns.Add("Запас");
 
             int totalCost = 0;
             for (int i = 0; i < supplies.Length; i++)
@@ -239,6 +244,10 @@ namespace TransportTaskSolver
                     row[colName] = plan[i, j].ToString();
                     totalCost += plan[i, j] * costs[i, j];
                 }
+
+                // НОВОЕ: Заполняем колонку "Запас" для каждой строки
+                row["Запас"] = supplies[i].ToString();
+
                 dt.Rows.Add(row);
             }
 
@@ -249,13 +258,16 @@ namespace TransportTaskSolver
                 string colName = $"B{j + 1}" + (_fictDem && j == demands.Length - 1 ? "*" : "");
                 demandRow[colName] = currentDemands[j].ToString();
             }
+
+            // В строке "Спрос" ячейка "Запас" будет пустой (или можно поставить 0)
+            demandRow["Запас"] = "";
+
             dt.Rows.Add(demandRow);
 
             ResultGrid.ItemsSource = dt.DefaultView;
             TxtTotalCost.Text = $"Общая стоимость: {totalCost}" +
                 (_fictDem || _fictSupp ? " (с фиктивным элементом)" : "");
         }
-
         private void BtnNorthWest_Click(object sender, RoutedEventArgs e)
         {
             if (!LoadData()) return;
@@ -273,7 +285,7 @@ namespace TransportTaskSolver
                 if (td[j] == 0) j++;
             }
             TxtStatus.Text = "Выполнен расчёт: метод СЗУ";
-            DisplayResult(plan, td);
+            DisplayResult(plan, demands);
         }
 
         private void BtnMinElement_Click(object sender, RoutedEventArgs e)
